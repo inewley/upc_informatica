@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble WhatsApp · Simulador interactivo</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #163731;
+    --wa-dark: #075e54;
+    --wa-green: #1dab61;
+    --wa-tint: #e8f7ee;
+    --wa-border: #b6dbc5;
+    --pad: clamp(18px, 4vw, 38px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background:
+      radial-gradient(ellipse at 80% 6%, #25d36630, transparent 52%),
+      linear-gradient(150deg, #063f38, #116b5f);
+  }
+  main {
+    width: min(100%, 900px);
+    padding: var(--pad);
+    background: #fff;
+    border: 2px solid #5bc98d;
+    border-radius: clamp(16px, 4vw, 30px);
+    overflow: hidden;
+    box-shadow: 0 24px 80px #0005;
+  }
+  main > header {
+    margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 22px;
+    padding: var(--pad);
+    color: #fff;
+    background:
+      radial-gradient(circle at 100% 0%, #25d3663b, transparent 60%),
+      repeating-linear-gradient(135deg, transparent 0 16px, #ffffff0b 16px 17px),
+      var(--wa-dark);
+  }
+  main > header p { margin: 0 0 6px; color: #bdf4d4; font-weight: 700; }
+  main > header h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 3rem); line-height: 1.08; letter-spacing: -.035em; }
+  button { cursor: pointer; font: inherit; }
+  button:focus-visible { outline: 3px solid #d98200; outline-offset: 2px; }
+  .action {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--wa-dark);
+    color: #fff;
+    font-weight: 750;
+    padding: 10px 18px;
+    min-height: 46px;
+  }
+  .action:hover:enabled { filter: brightness(.92); }
+  .action:disabled { opacity: .55; cursor: default; }
+  .secondary { background: var(--wa-tint); color: var(--wa-dark); border-color: var(--wa-border); }
+
+  #intro p { font-size: 1.08rem; line-height: 1.5; max-width: 65ch; }
+
+  /* Compact play mode */
+  body:has(.play-area:not([hidden])) { padding: 8px; min-height: 100dvh; }
+  main:has(.play-area:not([hidden])) { --pad: clamp(10px, 2vw, 18px); padding: var(--pad); }
+  main:has(.play-area:not([hidden])) > header { margin-bottom: 12px; padding-block: 8px; }
+  main:has(.play-area:not([hidden])) > header p { display: none; }
+  main:has(.play-area:not([hidden])) > header h1 { font-size: clamp(1.05rem, 2.8vw, 1.4rem); }
+
+  .play-area:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px 18px;
+    align-items: start;
+  }
+  @media (min-width: 740px) {
+    .play-area:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr) 334px;
+      align-items: center;
+    }
+  }
+  .panel { display: grid; gap: 10px; align-content: start; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 750; }
+  #step { margin: 0; color: #2a5d52; font-size: .95rem; }
+  #score { margin: 0; color: var(--wa-dark); white-space: nowrap; }
+  progress { width: 100%; height: 8px; accent-color: var(--wa-green); }
+  #task { margin: 2px 0 0; font-size: clamp(1.15rem, 2.7vw, 1.45rem); line-height: 1.28; }
+  #task-note { margin: 0; font-size: .94rem; color: #365e55; line-height: 1.38; }
+  #status {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f3f8f5;
+    border-left: 4px solid var(--wa-green);
+    font-weight: 650;
+    font-size: .95rem;
+    line-height: 1.35;
+  }
+  #status.is-ok { background: #e8f8ee; border-left-color: #198754; color: #0e4c30; }
+  #status.is-bad { background: #fdf0ed; border-left-color: #b02a22; color: #7a1d17; }
+  #status:empty { display: none; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Phone mockup */
+  #phone {
+    position: relative;
+    width: min(100%, 334px);
+    height: 492px;
+    margin-inline: auto;
+    background: #fff;
+    border: 4px solid #1b2421;
+    border-radius: 28px;
+    box-shadow: 0 12px 32px #0927212b;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  .sys-bar {
+    height: 22px;
+    padding: 0 14px;
+    background: #fff;
+    color: #1c2824;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #phone.dark .sys-bar { background: #0b141a; color: #e9edef; }
+  .screen {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+  }
+  .wa-btn {
+    border: 2px solid transparent;
+    background: transparent;
+    color: #111b21;
+    border-radius: 999px;
+    padding: 4px;
+    min-width: 34px;
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, box-shadow .15s;
+  }
+  .wa-btn:hover { background: #0000000d; }
+  .hint {
+    outline: 3px solid #e68a00 !important;
+    outline-offset: 1px;
+    background: #fff3cd !important;
+    color: #111b21 !important;
+    box-shadow: 0 0 0 4px #ffb30040;
+  }
+
+  /* Screen 1: Chats list */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px 4px;
+    background: #fff;
+  }
+  .brand {
+    margin-right: auto;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    color: var(--wa-green);
+  }
+  .ctx-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: #e9f5ee;
+    color: #075e54;
+    font-weight: 750;
+  }
+  .ctx-count { margin-right: auto; font-size: 16px; padding-left: 4px; }
+  .search-pill {
+    margin: 4px 12px 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #f0f2f5;
+    color: #54656f;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chips { display: flex; gap: 6px; padding: 2px 12px 8px; }
+  .chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #f0f2f5;
+    color: #54656f;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .chip.active { background: #d8fdd2; color: #0a5832; }
+  .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .chat-row {
+    width: 100%;
+    border: 2px solid transparent;
+    background: #fff;
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: center;
+    text-align: left;
+  }
+  .chat-row:hover { background: #f5f7f8; }
+  .chat-row.selected { background: #e3f5eb; }
+  .avatar {
+    grid-row: span 2;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    font-weight: 750;
+    color: #fff;
+  }
+  .chat-name { font-size: 14.5px; font-weight: 700; color: #111b21; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-time { font-size: 11px; color: #667781; display: flex; align-items: center; gap: 4px; }
+  .chat-time.unread { color: var(--wa-green); font-weight: 700; }
+  .chat-prev { font-size: 12.5px; color: #54656f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge-unread {
+    justify-self: end;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--wa-green);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 750;
+    display: inline-grid;
+    place-items: center;
+  }
+  .pin-tag { font-size: 12px; color: #54656f; }
+
+  .fab {
+    position: absolute;
+    right: 14px;
+    bottom: 66px;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    background: var(--wa-green);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px #0003;
+    display: grid;
+    place-items: center;
+  }
+  .bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid #e9edef;
+    background: #fff;
+    padding: 5px 4px 6px;
+  }
+  .nav-tab {
+    border: 2px solid transparent;
+    background: transparent;
+    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    font-weight: 650;
+    color: #3b4a54;
+    border-radius: 10px;
+  }
+  .nav-icon {
+    width: 46px;
+    height: 25px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+  }
+  .nav-tab.active .nav-icon { background: #d8fdd2; color: #0a5832; }
+  .nav-tab.active { font-weight: 800; color: #111b21; }
+
+  .popup-menu {
+    position: absolute;
+    right: 10px;
+    top: 42px;
+    z-index: 5;
+    width: 205px;
+    background: #fff;
+    border: 1px solid #d8e1e5;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px #0000002e;
+    padding: 6px;
+    display: grid;
+    gap: 2px;
+  }
+  .popup-menu button {
+    border: 2px solid transparent;
+    background: transparent;
+    color: #111b21;
+    text-align: left;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .popup-menu button:hover { background: #f0f4f5; }
+
+  /* Screen 2: Chat conversation */
+  .chat-top {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 6px;
+    background: #fff;
+    border-bottom: 1px solid #e6ecee;
+  }
+  .chat-top .avatar { width: 34px; height: 34px; font-size: 15px; grid-row: auto; }
+  .chat-who { margin-right: auto; min-width: 0; padding-left: 2px; }
+  .chat-who strong { display: block; font-size: 14px; line-height: 1.15; }
+  .chat-who span { display: block; font-size: 11px; color: #54656f; }
+
+  .messages-area {
+    flex: 1;
+    padding: 12px 10px;
+    background:
+      radial-gradient(#d7cec0 1px, transparent 1px) 0 0 / 16px 16px,
+      #efeae2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+  }
+  .bubble {
+    max-width: 84%;
+    padding: 8px 10px 6px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.32;
+    color: #111b21;
+    box-shadow: 0 1px 2px #0000001a;
+    border: 2px solid transparent;
+    text-align: left;
+  }
+  .bubble.in { align-self: flex-start; background: #fff; border-top-left-radius: 3px; }
+  .bubble.out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 3px; }
+  .bubble.out.selected { background: #bcefc0; border-color: #1dab61; }
+  .bubble.deleted { color: #54656f; font-style: italic; }
+  .b-meta {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    color: #667781;
+    margin-top: 3px;
+  }
+  .ticks { color: #53bdeb; font-weight: 800; letter-spacing: -2px; padding-right: 2px; }
+
+  .composer {
+    padding: 6px 8px;
+    background: #efeae2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .msg-pill {
+    flex: 1;
+    min-width: 0;
+    background: #fff;
+    border-radius: 999px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 1px 2px #0001;
+  }
+  .msg-placeholder { margin-right: auto; color: #667781; font-size: 13.5px; padding-left: 2px; }
+  .mic-fab {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: var(--wa-green);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .attach-sheet {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 54px;
+    z-index: 6;
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 10px;
+    box-shadow: 0 8px 26px #00000033;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px 6px;
+  }
+  .att-item {
+    border: 2px solid transparent;
+    background: transparent;
+    border-radius: 10px;
+    padding: 4px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: #3b4a54;
+  }
+  .att-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+  }
+
+  .modal-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    background: #00000066;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+  }
+  .wa-dialog {
+    width: 100%;
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 10px 30px #0004;
+    display: grid;
+    gap: 6px;
+  }
+  .wa-dialog p { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #111b21; }
+  .wa-dialog button {
+    border: 2px solid transparent;
+    background: #f4f7f6;
+    color: #075e54;
+    font-weight: 700;
+    font-size: 13.5px;
+    padding: 9px 12px;
+    border-radius: 999px;
+    text-align: right;
+  }
+  .wa-dialog button:hover { background: #e3f2eb; }
+
+  /* Screen 3: Photo HD preview */
+  .photo-screen {
+    flex: 1;
+    background: #0b141a;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+  }
+  .photo-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .photo-top .spacer { margin-right: auto; }
+  .hd-pill {
+    border: 2px solid #ffffffaa;
+    background: #00000055;
+    color: #fff;
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    min-height: 32px;
+  }
+  .hd-pill.active {
+    background: #fff;
+    color: #0b141a;
+    border-color: #25d366;
+  }
+  .once-pill {
+    border: 2px solid #ffffffaa;
+    background: #00000055;
+    color: #fff;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+  .photo-canvas {
+    flex: 1;
+    margin: 14px 4px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #74c4f7 0%, #c8ebff 58%, #4b9c5b 58%, #2e6b3d 100%);
+    position: relative;
+    display: grid;
+    place-items: end start;
+    padding: 12px;
+  }
+  .sun {
+    position: absolute;
+    top: 26px;
+    right: 34px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #ffd84d;
+    box-shadow: 0 0 24px #ffd84d;
+  }
+  .hill {
+    position: absolute;
+    bottom: 38%;
+    left: -10%;
+    width: 75%;
+    height: 75px;
+    border-radius: 50% 50% 0 0;
+    background: #5cb06b;
+  }
+  .photo-caption-tag {
+    position: relative;
+    background: #00000077;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .photo-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+  }
+  .to-pill {
+    background: #1f2c34;
+    color: #e9edef;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 650;
+  }
+  .send-fab {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: #25d366;
+    color: #0b141a;
+    font-size: 18px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Overlay result inside phone */
+  .screen-banner {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 66px;
+    z-index: 9;
+    background: #075e54;
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 650;
+    line-height: 1.3;
+    box-shadow: 0 6px 20px #0004;
+  }
+
+  /* End screen */
+  #end {
+    text-align: center;
+    padding: clamp(18px, 4vw, 36px) 14px;
+    border-radius: 18px;
+    background: var(--wa-tint);
+  }
+  #final-score { color: var(--wa-dark); font-size: clamp(1.65rem, 5.5vw, 2.7rem); margin: 0 0 10px; }
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    pointer-events: none;
+    animation: confetti-fade 5s linear forwards;
+  }
+  .confetti i {
+    position: absolute;
+    top: -20px;
+    left: var(--x);
+    width: var(--size);
+    height: calc(var(--size) * .64);
+    background: var(--color);
+    animation: confetti-fall var(--duration) var(--delay) linear both;
+  }
+  .confetti i:nth-child(3n) { border-radius: 50%; }
+  @keyframes confetti-fall {
+    from { transform: translate3d(0,0,0) rotate(0); }
+    to { transform: translate3d(var(--drift),calc(100vh + 30px),0) rotate(var(--spin)); }
+  }
+  @keyframes confetti-fade {
+    0%, 78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p>Taller de WhatsApp · Interfaz actual</p>
+    <h1>Bubble WhatsApp</h1>
+  </header>
+
+  <section id="intro">
+    <p>Practica diez acciones reales sobre la interfaz actual de WhatsApp (Android): conectar con el ordenador, fijar chats, ir a Novedades, hacer videollamadas, enviar fotos en HD y editar o borrar mensajes.</p>
+    <button class="action" id="start" type="button">¡Juega!</button>
+  </section>
+
+  <section id="game" class="play-area" hidden>
+    <div class="panel">
+      <div class="meta-row">
+        <p id="step"></p>
+        <p id="score" aria-live="polite"></p>
+      </div>
+      <progress id="progress" max="10" aria-label="Ejercicios completados"></progress>
+      <h2 id="task" tabindex="-1" aria-describedby="step"></h2>
+      <p id="task-note"></p>
+      <p id="status" role="status"></p>
+      <div class="actions">
+        <button class="action secondary" id="hint" type="button">Ver pista</button>
+        <button class="action" id="next" type="button" disabled>Siguiente ejercicio</button>
+      </div>
+    </div>
+
+    <div id="phone" aria-label="Teléfono con WhatsApp simulado">
+      <div class="sys-bar"><span>12:40</span><span>Wi-Fi · 85%</span></div>
+
+      <!-- Pantalla 1: Lista principal -->
+      <div id="view-list" class="screen">
+        <div id="list-header" class="top-bar">
+          <span class="brand">WhatsApp</span>
+          <button class="wa-btn" id="list-cam" type="button" aria-label="Cámara" title="Cámara">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <button class="wa-btn" id="list-menu" type="button" aria-label="Menú de opciones" aria-expanded="false" title="Más opciones">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+          </button>
+        </div>
+
+        <div id="list-ctx" class="ctx-bar" hidden>
+          <button class="wa-btn" id="ctx-list-back" type="button" aria-label="Cancelar selección">←</button>
+          <span class="ctx-count">1</span>
+          <button class="wa-btn" id="btn-pin-chat" type="button" aria-label="Fijar chat" title="Fijar chat">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
+          <button class="wa-btn" id="btn-mute-chat" type="button" aria-label="Silenciar chat" title="Silenciar">🔇</button>
+          <button class="wa-btn" id="btn-del-chat" type="button" aria-label="Eliminar chat" title="Eliminar">🗑</button>
+        </div>
+
+        <div id="list-popup" class="popup-menu" hidden>
+          <button id="opt-new-group" type="button">Nuevo grupo</button>
+          <button id="opt-broadcast" type="button">Nueva difusión</button>
+          <button id="opt-linked" type="button">Dispositivos vinculados</button>
+          <button id="opt-starred" type="button">Mensajes destacados</button>
+          <button id="opt-settings" type="button">Ajustes</button>
+        </div>
+
+        <div class="search-pill"><span>🔍</span><span>Preguntar a Meta AI o buscar</span></div>
+        <div class="chips" aria-hidden="true">
+          <span class="chip active">Todos</span><span class="chip">No leídos</span><span class="chip">Favoritos</span><span class="chip">Grupos</span>
+        </div>
+
+        <div class="chat-list" id="chat-list">
+          <button class="chat-row" id="chat-rosa" type="button">
+            <span class="avatar" style="background:#537a72">R</span>
+            <span class="chat-name">Rosa</span>
+            <span class="chat-time">10:16</span>
+            <span class="chat-prev">¿Me puedes mandar la foto de...</span>
+          </button>
+          <button class="chat-row" id="chat-familia" type="button">
+            <span class="avatar" style="background:#2d7d46">F</span>
+            <span class="chat-name">Familia 👨‍👩‍👧</span>
+            <span class="chat-time unread"><span class="pin-tag" id="fam-pin" hidden>📌</span>12:40</span>
+            <span class="chat-prev">¡Nos vemos el domingo!</span>
+            <span class="badge-unread" id="fam-badge">2</span>
+          </button>
+          <button class="chat-row" id="chat-centro" type="button">
+            <span class="avatar" style="background:#2c6b9e">C</span>
+            <span class="chat-name">Centro de Salud</span>
+            <span class="chat-time">11:15</span>
+            <span class="chat-prev">Cita confirmada para el martes</span>
+          </button>
+          <button class="chat-row" id="chat-taller" type="button">
+            <span class="avatar" style="background:#7a5934">T</span>
+            <span class="chat-name">Taller Informática UPC</span>
+            <span class="chat-time">Ayer</span>
+            <span class="chat-prev">Recuerda repasar los audios</span>
+          </button>
+        </div>
+
+        <button class="fab" id="btn-new-chat" type="button" aria-label="Nuevo chat" title="Nuevo chat">+</button>
+
+        <nav class="bottom-nav" aria-label="Pestañas de WhatsApp">
+          <button class="nav-tab active" id="nav-chats" type="button">
+            <span class="nav-icon">💬</span><span>Chats</span>
+          </button>
+          <button class="nav-tab" id="nav-updates" type="button">
+            <span class="nav-icon">⭕</span><span>Novedades</span>
+          </button>
+          <button class="nav-tab" id="nav-communities" type="button">
+            <span class="nav-icon">👥</span><span>Comunidades</span>
+          </button>
+          <button class="nav-tab" id="nav-calls" type="button">
+            <span class="nav-icon">📞</span><span>Llamadas</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Pantalla 2: Chat abierto con Rosa -->
+      <div id="view-chat" class="screen" hidden>
+        <div id="chat-header" class="chat-top">
+          <button class="wa-btn" id="chat-back" type="button" aria-label="Volver">←</button>
+          <span class="avatar" style="background:#537a72">R</span>
+          <div class="chat-who"><strong>Rosa</strong><span>en línea</span></div>
+          <button class="wa-btn" id="btn-video" type="button" aria-label="Videollamada" title="Videollamada">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          </button>
+          <button class="wa-btn" id="btn-call" type="button" aria-label="Llamar" title="Llamada">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </button>
+          <button class="wa-btn" id="chat-menu" type="button" aria-label="Más opciones" title="Más opciones">⋮</button>
+        </div>
+
+        <div id="chat-ctx" class="ctx-bar" hidden>
+          <button class="wa-btn" id="ctx-msg-back" type="button" aria-label="Cancelar selección">←</button>
+          <span class="ctx-count">1</span>
+          <button class="wa-btn" id="msg-reply" type="button" aria-label="Responder" title="Responder">↩</button>
+          <button class="wa-btn" id="msg-edit" type="button" aria-label="Editar mensaje" title="Editar">✎</button>
+          <button class="wa-btn" id="msg-pin" type="button" aria-label="Fijar mensaje" title="Fijar">📌</button>
+          <button class="wa-btn" id="msg-forward" type="button" aria-label="Reenviar" title="Reenviar">↪</button>
+          <button class="wa-btn" id="msg-delete" type="button" aria-label="Eliminar mensaje" title="Eliminar">🗑</button>
+        </div>
+
+        <div class="messages-area">
+          <div class="bubble in">
+            ¿Me puedes mandar la foto de la excursión y decirme a qué hora quedamos?
+            <div class="b-meta">10:14</div>
+          </div>
+          <button class="bubble out" id="my-msg" type="button">
+            <span id="my-msg-text">¡Claro! Nos bemos a las cinco en la plaza.</span>
+            <div class="b-meta"><span id="edited-tag" hidden>Editado · </span><span>10:16</span><span class="ticks" id="my-ticks">✓✓</span></div>
+          </button>
+        </div>
+
+        <div id="attach-sheet" class="attach-sheet" hidden>
+          <button class="att-item" id="att-gallery" type="button"><span class="att-circle" style="background:#7f66ff">🖼</span>Galería</button>
+          <button class="att-item" id="att-camera" type="button"><span class="att-circle" style="background:#e91e63">📷</span>Cámara</button>
+          <button class="att-item" id="att-location" type="button"><span class="att-circle" style="background:#1fa855">📍</span>Ubicación</button>
+          <button class="att-item" id="att-doc" type="button"><span class="att-circle" style="background:#5157ae">📄</span>Documento</button>
+          <button class="att-item" id="att-contact" type="button"><span class="att-circle" style="background:#009de2">👤</span>Contacto</button>
+          <button class="att-item" id="att-poll" type="button"><span class="att-circle" style="background:#ff9800">📊</span>Encuesta</button>
+        </div>
+
+        <div id="delete-modal" class="modal-scrim" hidden>
+          <div class="wa-dialog" role="dialog" aria-label="Eliminar mensaje">
+            <p>¿Eliminar mensaje?</p>
+            <button id="del-everyone" type="button">Eliminar para todos</button>
+            <button id="del-me" type="button">Eliminar para mí</button>
+            <button id="del-cancel" type="button">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="composer">
+          <div class="msg-pill">
+            <button class="wa-btn" id="btn-emoji" type="button" aria-label="Emojis">😊</button>
+            <span class="msg-placeholder">Mensaje</span>
+            <button class="wa-btn" id="btn-attach" type="button" aria-label="Adjuntar archivo" title="Adjuntar">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <button class="wa-btn" id="btn-cam-chat" type="button" aria-label="Cámara rápida">📷</button>
+          </div>
+          <button class="mic-fab" id="btn-mic" type="button" aria-label="Nota de voz">🎤</button>
+        </div>
+      </div>
+
+      <!-- Pantalla 3: Envío de foto en HD -->
+      <div id="view-photo" class="screen" hidden>
+        <div class="photo-screen">
+          <div class="photo-top">
+            <button class="wa-btn" id="photo-close" type="button" style="color:#fff" aria-label="Cerrar">✕</button>
+            <span class="spacer"></span>
+            <button class="hd-pill" id="btn-hd" type="button" aria-label="Enviar en calidad HD" title="Calidad HD">HD</button>
+            <button class="once-pill" id="btn-once" type="button" aria-label="Ver una sola vez" title="Ver una vez">①</button>
+          </div>
+          <div class="photo-canvas">
+            <div class="sun"></div>
+            <div class="hill"></div>
+            <span class="photo-caption-tag">Foto de la excursión</span>
+          </div>
+          <div class="photo-bottom">
+            <span class="to-pill">Para: Rosa</span>
+            <button class="send-fab" id="btn-send-photo" type="button" aria-label="Enviar foto" title="Enviar">➤</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="screen-banner" class="screen-banner" hidden></div>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <h2 id="final-score" tabindex="-1"></h2>
+    <p>Has completado los diez ejercicios prácticos sobre la interfaz actual de WhatsApp.</p>
+    <button class="action" id="replay" type="button">Volver a jugar</button>
+  </section>
+</main>
+
+<script>
+const tasks = [
+  {
+    screen: 'list',
+    title: 'Abre las opciones para usar WhatsApp en el ordenador (2 pasos)',
+    note: 'En la versión actual cambió el nombre del menú respecto a la guía antigua.',
+    steps: [
+      ['list-menu', 'Pulsa el menú de los tres puntos (⋮) arriba a la derecha.'],
+      ['opt-linked', 'Elige «Dispositivos vinculados» (antes se llamaba WhatsApp Web).']
+    ],
+    done: 'Pantalla de «Dispositivos vinculados» abierta.'
+  },
+  {
+    screen: 'list',
+    title: 'Empieza a crear un grupo nuevo (2 pasos)',
+    note: 'Abre el menú superior de la pantalla principal de Chats.',
+    steps: [
+      ['list-menu', 'Pulsa el menú de los tres puntos (⋮) arriba a la derecha.'],
+      ['opt-new-group', 'Pulsa «Nuevo grupo».']
+    ],
+    done: 'Has abierto la creación de un grupo nuevo.'
+  },
+  {
+    screen: 'list',
+    title: 'Consulta los Estados y los Canales que sigues',
+    note: 'En la barra inferior actual encontrarás las cuatro pestañas principales.',
+    steps: [
+      ['nav-updates', 'Pulsa la pestaña «Novedades» en la barra inferior (antes llamada Estados).']
+    ],
+    done: 'Has entrado en «Novedades» (Estados y Canales).'
+  },
+  {
+    screen: 'list',
+    title: 'Abre tu historial de llamadas y videollamadas',
+    note: 'Busca en la barra de navegación inferior.',
+    steps: [
+      ['nav-calls', 'Pulsa la pestaña «Llamadas» abajo a la derecha.']
+    ],
+    done: 'Has abierto la pestaña de «Llamadas».'
+  },
+  {
+    screen: 'list',
+    title: 'Fija el chat de «Familia» arriba del todo (2 pasos)',
+    note: 'En el móvil real se mantiene pulsado; aquí puedes hacer un clic largo o normal sobre «Familia».',
+    steps: [
+      ['chat-familia', 'Toca el chat «Familia 👨‍👩‍👧» para seleccionarlo.'],
+      ['btn-pin-chat', 'Pulsa el icono de la chincheta (Fijar) en la barra superior.']
+    ],
+    done: 'Chat «Familia» fijado arriba con 📌.'
+  },
+  {
+    screen: 'chat',
+    title: 'Inicia una videollamada con Rosa',
+    note: 'Estás dentro de la conversación con Rosa.',
+    steps: [
+      ['btn-video', 'Pulsa el icono de la cámara de vídeo arriba a la derecha.']
+    ],
+    done: 'Videollamada iniciada (hoy admite hasta 32 participantes).'
+  },
+  {
+    screen: 'chat',
+    title: 'Comparte tu ubicación en el chat (2 pasos)',
+    note: 'Utiliza las opciones para adjuntar elementos a la conversación.',
+    steps: [
+      ['btn-attach', 'Pulsa el icono del clip (📎) dentro del cuadro de mensaje.'],
+      ['att-location', 'Elige el botón verde de «Ubicación».']
+    ],
+    done: 'Has abierto el envío de ubicación.'
+  },
+  {
+    screen: 'photo',
+    title: 'Envía la foto con la máxima nitidez en calidad HD (2 pasos)',
+    note: 'Por defecto WhatsApp comprime las fotos; activa primero el modo HD.',
+    steps: [
+      ['btn-hd', 'Pulsa el botón «HD» en la parte superior de la foto.'],
+      ['btn-send-photo', 'Ahora pulsa el botón verde de enviar (➤).']
+    ],
+    done: 'Foto enviada en alta definición (HD).'
+  },
+  {
+    screen: 'chat',
+    title: 'Corrige la errata («bemos») de tu último mensaje (2 pasos)',
+    note: 'Dispones de hasta 15 minutos para editar un mensaje enviado.',
+    steps: [
+      ['my-msg', 'Toca tu mensaje verde «¡Claro! Nos bemos...» para seleccionarlo.'],
+      ['msg-edit', 'Pulsa el icono del lápiz (✎ Editar) en la barra superior.']
+    ],
+    done: 'Mensaje corregido a «vemos» con la etiqueta «Editado».'
+  },
+  {
+    screen: 'chat',
+    title: 'Borra tu último mensaje para que nadie lo vea (3 pasos)',
+    note: 'Hoy tienes unas 48 horas para eliminar un mensaje para todos.',
+    steps: [
+      ['my-msg', 'Toca tu mensaje verde para seleccionarlo.'],
+      ['msg-delete', 'Pulsa el icono de la papelera (🗑) en la barra superior.'],
+      ['del-everyone', 'Elige «Eliminar para todos» (y no «Eliminar para mí»).']
+    ],
+    done: 'Mensaje eliminado para todos correctamente.'
+  }
+];
+
+const byId = id => document.getElementById(id);
+const controls = [
+  'list-cam','list-menu','ctx-list-back','btn-pin-chat','btn-mute-chat','btn-del-chat',
+  'opt-new-group','opt-broadcast','opt-linked','opt-starred','opt-settings',
+  'chat-rosa','chat-familia','chat-centro','chat-taller','btn-new-chat',
+  'nav-chats','nav-updates','nav-communities','nav-calls',
+  'chat-back','btn-video','btn-call','chat-menu','ctx-msg-back',
+  'msg-reply','msg-edit','msg-pin','msg-forward','msg-delete',
+  'my-msg','att-gallery','att-camera','att-location','att-doc','att-contact','att-poll',
+  'del-everyone','del-me','del-cancel','btn-emoji','btn-attach','btn-cam-chat','btn-mic',
+  'photo-close','btn-hd','btn-once','btn-send-photo'
+];
+
+let index = 0;
+let phase = 0;
+let completed = false;
+let points = 0;
+let advanceTimer;
+let confettiLayer;
+
+function showScore() {
+  byId('score').textContent = `Puntos: ${points} / ${tasks.length}`;
+}
+
+function clearHint() {
+  for (const id of controls) byId(id).classList.remove('hint');
+}
+
+function resetPhoneForTask(screen) {
+  byId('view-list').hidden = screen !== 'list';
+  byId('view-chat').hidden = screen !== 'chat';
+  byId('view-photo').hidden = screen !== 'photo';
+  byId('phone').classList.toggle('dark', screen === 'photo');
+
+  byId('list-header').hidden = false;
+  byId('list-ctx').hidden = true;
+  byId('list-menu').setAttribute('aria-expanded', 'false');
+  byId('list-popup').hidden = true;
+  byId('chat-familia').classList.remove('selected');
+  byId('fam-pin').hidden = true;
+  const list = byId('chat-list');
+  list.append(byId('chat-rosa'), byId('chat-familia'), byId('chat-centro'), byId('chat-taller'));
+
+  byId('chat-header').hidden = false;
+  byId('chat-ctx').hidden = true;
+  byId('my-msg').classList.remove('selected', 'deleted');
+  byId('my-msg-text').textContent = '¡Claro! Nos bemos a las cinco en la plaza.';
+  byId('edited-tag').hidden = true;
+  byId('my-ticks').hidden = false;
+  byId('attach-sheet').hidden = true;
+  byId('delete-modal').hidden = true;
+
+  byId('btn-hd').classList.remove('active');
+  byId('screen-banner').hidden = true;
+  byId('screen-banner').textContent = '';
+}
+
+function showTask() {
+  clearTimeout(advanceTimer);
+  phase = 0;
+  completed = false;
+  clearHint();
+  const t = tasks[index];
+  resetPhoneForTask(t.screen);
+  byId('step').textContent = `Ejercicio ${index + 1} de ${tasks.length}`;
+  byId('progress').value = index;
+  byId('task').textContent = t.title;
+  byId('task-note').textContent = t.note;
+  byId('status').textContent = '';
+  byId('status').className = '';
+  byId('hint').hidden = false;
+  const next = byId('next');
+  next.disabled = true;
+  next.textContent = index + 1 === tasks.length ? 'Terminar' : 'Siguiente ejercicio';
+  byId('task').focus();
+}
+
+function miss(msg) {
+  completed = true;
+  clearHint();
+  byId('hint').hidden = true;
+  byId('progress').value = index + 1;
+  byId('status').className = 'is-bad';
+  byId('status').textContent = msg;
+  byId('next').disabled = false;
+  advanceTimer = setTimeout(advance, 2000);
+}
+
+function applyVisualTransition(id) {
+  if (id === 'list-menu') {
+    byId('list-popup').hidden = false;
+    byId('list-menu').setAttribute('aria-expanded', 'true');
+  } else if (id === 'chat-familia') {
+    byId('chat-familia').classList.add('selected');
+    byId('list-header').hidden = true;
+    byId('list-ctx').hidden = false;
+  } else if (id === 'btn-pin-chat') {
+    byId('list-ctx').hidden = true;
+    byId('list-header').hidden = false;
+    byId('chat-familia').classList.remove('selected');
+    byId('fam-pin').hidden = false;
+    byId('chat-list').prepend(byId('chat-familia'));
+  } else if (id === 'btn-attach') {
+    byId('attach-sheet').hidden = false;
+  } else if (id === 'btn-hd') {
+    byId('btn-hd').classList.add('active');
+  } else if (id === 'my-msg') {
+    byId('my-msg').classList.add('selected');
+    byId('chat-header').hidden = true;
+    byId('chat-ctx').hidden = false;
+  } else if (id === 'msg-edit') {
+    byId('chat-ctx').hidden = true;
+    byId('chat-header').hidden = false;
+    byId('my-msg').classList.remove('selected');
+    byId('my-msg-text').textContent = '¡Claro! Nos vemos a las cinco en la plaza.';
+    byId('edited-tag').hidden = false;
+  } else if (id === 'msg-delete') {
+    byId('delete-modal').hidden = false;
+  } else if (id === 'del-everyone') {
+    byId('delete-modal').hidden = true;
+    byId('chat-ctx').hidden = true;
+    byId('chat-header').hidden = false;
+    byId('my-msg').classList.remove('selected');
+    byId('my-msg').classList.add('deleted');
+    byId('my-msg-text').textContent = '🚫 Eliminaste este mensaje';
+    byId('edited-tag').hidden = true;
+    byId('my-ticks').hidden = true;
+  }
+}
+
+function act(id) {
+  if (completed) return;
+  const t = tasks[index];
+  const expected = t.steps[phase][0];
+  if (id !== expected) {
+    miss('Ese control no completa este paso. Pasamos al siguiente ejercicio.');
+    return;
+  }
+  clearHint();
+  applyVisualTransition(id);
+  phase++;
+  if (phase < t.steps.length) {
+    byId('status').className = '';
+    byId('status').textContent = `Paso ${phase} de ${t.steps.length} completado. Continúa con el siguiente toque.`;
+    return;
+  }
+  completed = true;
+  points++;
+  showScore();
+  byId('list-popup').hidden = true;
+  byId('attach-sheet').hidden = true;
+  byId('screen-banner').textContent = t.done;
+  byId('screen-banner').hidden = false;
+  byId('status').className = 'is-ok';
+  byId('status').textContent = '¡Correcto! ' + t.done;
+  byId('progress').value = index + 1;
+  byId('hint').hidden = true;
+  const next = byId('next');
+  next.disabled = false;
+  next.focus();
+}
+
+for (const id of controls) {
+  byId(id).addEventListener('click', () => act(id));
+}
+
+byId('hint').addEventListener('click', () => {
+  if (completed) return;
+  clearHint();
+  const [target, msg] = tasks[index].steps[phase];
+  byId(target).classList.add('hint');
+  byId('status').className = '';
+  byId('status').textContent = 'Pista: ' + msg;
+});
+
+function advance() {
+  if (byId('next').disabled) return;
+  clearTimeout(advanceTimer);
+  index++;
+  if (index < tasks.length) {
+    showTask();
+    return;
+  }
+  byId('game').hidden = true;
+  byId('end').hidden = false;
+  byId('final-score').textContent = `Puntuación final: ${points} de ${tasks.length} puntos.`;
+  byId('final-score').focus();
+  celebrate();
+}
+
+function start() {
+  clearTimeout(advanceTimer);
+  confettiLayer?.remove();
+  points = 0;
+  index = 0;
+  showScore();
+  byId('intro').hidden = true;
+  byId('end').hidden = true;
+  byId('game').hidden = false;
+  showTask();
+}
+
+function celebrate() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  confettiLayer = layer;
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  const colors = ['#25d366', '#ffd35c', '#57caff', '#ff6685', '#ad82ff', '#ffffff'];
+  for (let i = 0; i < 72; i++) {
+    const piece = document.createElement('i');
+    piece.style.setProperty('--x', `${Math.random() * 100}%`);
+    piece.style.setProperty('--size', `${6 + Math.random() * 8}px`);
+    piece.style.setProperty('--color', colors[i % colors.length]);
+    piece.style.setProperty('--duration', `${2.7 + Math.random() * 1.4}s`);
+    piece.style.setProperty('--delay', `${Math.random() * .8}s`);
+    piece.style.setProperty('--drift', `${Math.random() * 200 - 100}px`);
+    piece.style.setProperty('--spin', `${Math.random() * 1440 - 720}deg`);
+    layer.append(piece);
+  }
+  layer.addEventListener('animationend', event => {
+    if (event.target === layer) layer.remove();
+  });
+  byId('end').append(layer);
+}
+
+byId('start').addEventListener('click', start);
+byId('replay').addEventListener('click', start);
+byId('next').addEventListener('click', advance);
+</script>
+</body>
+</html>

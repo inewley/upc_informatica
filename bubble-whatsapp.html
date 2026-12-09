@@ -692,7 +692,7 @@
   </header>
 
   <section id="intro">
-    <p>Practica <strong>20 acciones reales</strong> sobre la interfaz actual de WhatsApp (Android): ajustes y privacidad, fijar y silenciar chats, pestañas modernas, videollamadas, notas de voz, encuestas, fotos en HD o de visualización única, y editar o borrar mensajes.</p>
+    <p>Practica <strong>20 acciones reales</strong> sobre la interfaz actual de WhatsApp (Android) a tu ritmo, sin límite de tiempo. Tienes 2 intentos por ejercicio; si fallas dos veces, te mostrará la respuesta correcta.</p>
     <button class="action" id="start" type="button">¡Juega!</button>
   </section>
 
@@ -1153,9 +1153,10 @@ const controls = [
 
 let index = 0;
 let phase = 0;
+let mistakes = 0;
+let failed = false;
 let completed = false;
 let points = 0;
-let advanceTimer;
 let confettiLayer;
 
 function showScore() {
@@ -1217,8 +1218,9 @@ function resetPhoneForTask(t) {
 }
 
 function showTask() {
-  clearTimeout(advanceTimer);
   phase = 0;
+  mistakes = 0;
+  failed = false;
   completed = false;
   clearHint();
   const t = tasks[index];
@@ -1236,15 +1238,29 @@ function showTask() {
   byId('task').focus();
 }
 
-function miss(msg) {
-  completed = true;
+function handleMistake() {
+  const [target, answerHint] = tasks[index].steps[phase];
+  if (failed) {
+    clearHint();
+    byId(target).classList.add('hint');
+    byId('status').className = 'is-bad';
+    byId('status').textContent = `Respuesta correcta: ${answerHint} Tócala para practicarla o pulsa «Siguiente ejercicio».`;
+    return;
+  }
+  mistakes++;
+  if (mistakes === 1) {
+    byId('status').className = 'is-bad';
+    byId('status').textContent = 'Ese control no es. Inténtalo de nuevo (si vuelves a fallar te mostraré la respuesta correcta).';
+    return;
+  }
+  failed = true;
   clearHint();
+  byId(target).classList.add('hint');
   byId('hint').hidden = true;
   byId('progress').value = index + 1;
   byId('status').className = 'is-bad';
-  byId('status').textContent = msg;
+  byId('status').textContent = `Segundo fallo. Respuesta correcta: ${answerHint} (marcada en naranja). Tócala para ver qué hace o pulsa «Siguiente ejercicio».`;
   byId('next').disabled = false;
-  advanceTimer = setTimeout(advance, 2000);
 }
 
 function applyVisualTransition(id) {
@@ -1323,26 +1339,38 @@ function act(id) {
   const t = tasks[index];
   const expected = t.steps[phase][0];
   if (id !== expected) {
-    miss('Ese control no completa este paso. Pasamos al siguiente ejercicio.');
+    handleMistake();
     return;
   }
   clearHint();
   applyVisualTransition(id);
   phase++;
   if (phase < t.steps.length) {
+    if (failed) {
+      const [nextTarget, nextHint] = t.steps[phase];
+      byId(nextTarget).classList.add('hint');
+      byId('status').className = '';
+      byId('status').textContent = `Siguiente paso: ${nextHint}`;
+      return;
+    }
     byId('status').className = '';
     byId('status').textContent = `Paso ${phase} de ${t.steps.length} completado. Continúa con el siguiente toque.`;
     return;
   }
   completed = true;
-  points++;
-  showScore();
+  if (!failed) {
+    points++;
+    showScore();
+    byId('status').className = 'is-ok';
+    byId('status').textContent = '¡Correcto! ' + t.done;
+  } else {
+    byId('status').className = '';
+    byId('status').textContent = `Completado con ayuda: ${t.done} (sin punto en este ejercicio).`;
+  }
   byId('list-popup').hidden = true;
   byId('attach-sheet').hidden = true;
   byId('screen-banner').textContent = t.done;
   byId('screen-banner').hidden = false;
-  byId('status').className = 'is-ok';
-  byId('status').textContent = '¡Correcto! ' + t.done;
   byId('progress').value = index + 1;
   byId('hint').hidden = true;
   const next = byId('next');
@@ -1365,7 +1393,6 @@ byId('hint').addEventListener('click', () => {
 
 function advance() {
   if (byId('next').disabled) return;
-  clearTimeout(advanceTimer);
   index++;
   if (index < tasks.length) {
     showTask();
@@ -1379,7 +1406,6 @@ function advance() {
 }
 
 function start() {
-  clearTimeout(advanceTimer);
   confettiLayer?.remove();
   points = 0;
   index = 0;

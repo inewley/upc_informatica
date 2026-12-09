@@ -199,15 +199,17 @@
     align-items: center;
     gap: 8px;
   }
-  .chips { display: flex; gap: 6px; padding: 2px 12px 8px; }
+  .chips { display: flex; gap: 5px; padding: 2px 12px 8px; }
   .chip {
-    padding: 4px 10px;
+    border: 2px solid transparent;
+    padding: 4px 9px;
     border-radius: 999px;
     background: #f0f2f5;
     color: #54656f;
     font-size: 12px;
     font-weight: 650;
   }
+  .chip:hover { background: #e3e7eb; }
   .chip.active { background: #d8fdd2; color: #0a5832; }
   .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
   .chat-row {
@@ -251,7 +253,7 @@
     display: inline-grid;
     place-items: center;
   }
-  .pin-tag { font-size: 12px; color: #54656f; }
+  .tag-icon { font-size: 12px; color: #54656f; }
 
   .fab {
     position: absolute;
@@ -336,8 +338,20 @@
   }
   .chat-top .avatar { width: 34px; height: 34px; font-size: 15px; grid-row: auto; }
   .chat-who { margin-right: auto; min-width: 0; padding-left: 2px; }
-  .chat-who strong { display: block; font-size: 14px; line-height: 1.15; }
+  .chat-who strong { display: block; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-who span { display: block; font-size: 11px; color: #54656f; }
+
+  .pinned-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #fff;
+    border-bottom: 1px solid #e3e8ea;
+    font-size: 12px;
+    color: #111b21;
+  }
+  .pinned-bar span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .messages-area {
     flex: 1;
@@ -475,7 +489,7 @@
   }
   .wa-dialog button:hover { background: #e3f2eb; }
 
-  /* Screen 3: Photo HD preview */
+  /* Screen 3: Photo HD / View-Once preview */
   .photo-screen {
     flex: 1;
     background: #0b141a;
@@ -484,11 +498,7 @@
     flex-direction: column;
     padding: 8px 10px;
   }
-  .photo-top {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  .photo-top { display: flex; align-items: center; gap: 6px; }
   .photo-top .spacer { margin-right: auto; }
   .hd-pill {
     border: 2px solid #ffffffaa;
@@ -500,7 +510,7 @@
     font-weight: 800;
     min-height: 32px;
   }
-  .hd-pill.active {
+  .hd-pill.active, .once-pill.active {
     background: #fff;
     color: #0b141a;
     border-color: #25d366;
@@ -582,6 +592,44 @@
     place-items: center;
   }
 
+  /* Screen 4: Settings */
+  .settings-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid #e9edef;
+    font-size: 16.5px;
+    font-weight: 750;
+    color: #111b21;
+  }
+  .profile-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef1f3;
+  }
+  .profile-card .avatar { width: 48px; height: 48px; font-size: 20px; grid-row: auto; }
+  .profile-card strong { display: block; font-size: 15px; color: #111b21; }
+  .profile-card span { font-size: 12px; color: #54656f; }
+  .settings-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 0; }
+  .set-row {
+    width: 100%;
+    border: 2px solid transparent;
+    background: #fff;
+    padding: 9px 14px;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 1px 10px;
+    align-items: center;
+    text-align: left;
+  }
+  .set-row:hover { background: #f5f7f8; }
+  .set-ico { grid-row: span 2; font-size: 19px; text-align: center; }
+  .set-row strong { font-size: 14px; color: #111b21; }
+  .set-row span { font-size: 11.5px; color: #54656f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   /* Overlay result inside phone */
   .screen-banner {
     position: absolute;
@@ -644,7 +692,7 @@
   </header>
 
   <section id="intro">
-    <p>Practica diez acciones reales sobre la interfaz actual de WhatsApp (Android): conectar con el ordenador, fijar chats, ir a Novedades, hacer videollamadas, enviar fotos en HD y editar o borrar mensajes.</p>
+    <p>Practica <strong>20 acciones reales</strong> sobre la interfaz actual de WhatsApp (Android): ajustes y privacidad, fijar y silenciar chats, pestañas modernas, videollamadas, notas de voz, encuestas, fotos en HD o de visualización única, y editar o borrar mensajes.</p>
     <button class="action" id="start" type="button">¡Juega!</button>
   </section>
 
@@ -654,7 +702,7 @@
         <p id="step"></p>
         <p id="score" aria-live="polite"></p>
       </div>
-      <progress id="progress" max="10" aria-label="Ejercicios completados"></progress>
+      <progress id="progress" max="20" aria-label="Ejercicios completados"></progress>
       <h2 id="task" tabindex="-1" aria-describedby="step"></h2>
       <p id="task-note"></p>
       <p id="status" role="status"></p>
@@ -698,8 +746,11 @@
         </div>
 
         <div class="search-pill"><span>🔍</span><span>Preguntar a Meta AI o buscar</span></div>
-        <div class="chips" aria-hidden="true">
-          <span class="chip active">Todos</span><span class="chip">No leídos</span><span class="chip">Favoritos</span><span class="chip">Grupos</span>
+        <div class="chips">
+          <button class="chip active" id="chip-all" type="button">Todos</button>
+          <button class="chip" id="chip-unread" type="button">No leídos</button>
+          <button class="chip" id="chip-fav" type="button">Favoritos</button>
+          <button class="chip" id="chip-groups" type="button">Grupos</button>
         </div>
 
         <div class="chat-list" id="chat-list">
@@ -712,7 +763,7 @@
           <button class="chat-row" id="chat-familia" type="button">
             <span class="avatar" style="background:#2d7d46">F</span>
             <span class="chat-name">Familia 👨‍👩‍👧</span>
-            <span class="chat-time unread"><span class="pin-tag" id="fam-pin" hidden>📌</span>12:40</span>
+            <span class="chat-time unread"><span class="tag-icon" id="fam-pin" hidden>📌</span>12:40</span>
             <span class="chat-prev">¡Nos vemos el domingo!</span>
             <span class="badge-unread" id="fam-badge">2</span>
           </button>
@@ -725,7 +776,7 @@
           <button class="chat-row" id="chat-taller" type="button">
             <span class="avatar" style="background:#7a5934">T</span>
             <span class="chat-name">Taller Informática UPC</span>
-            <span class="chat-time">Ayer</span>
+            <span class="chat-time"><span class="tag-icon" id="taller-mute" hidden>🔇</span>Ayer</span>
             <span class="chat-prev">Recuerda repasar los audios</span>
           </button>
         </div>
@@ -748,12 +799,12 @@
         </nav>
       </div>
 
-      <!-- Pantalla 2: Chat abierto con Rosa -->
+      <!-- Pantalla 2: Chat abierto -->
       <div id="view-chat" class="screen" hidden>
         <div id="chat-header" class="chat-top">
           <button class="wa-btn" id="chat-back" type="button" aria-label="Volver">←</button>
-          <span class="avatar" style="background:#537a72">R</span>
-          <div class="chat-who"><strong>Rosa</strong><span>en línea</span></div>
+          <span class="avatar" id="chat-avatar" style="background:#537a72">R</span>
+          <div class="chat-who"><strong id="chat-title">Rosa</strong><span id="chat-sub">en línea</span></div>
           <button class="wa-btn" id="btn-video" type="button" aria-label="Videollamada" title="Videollamada">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
           </button>
@@ -773,8 +824,12 @@
           <button class="wa-btn" id="msg-delete" type="button" aria-label="Eliminar mensaje" title="Eliminar">🗑</button>
         </div>
 
+        <div id="chat-pinned-bar" class="pinned-bar" hidden>
+          <span>📌</span><span><strong>Fijado:</strong> ¡Claro! Nos bemos a las cinco en la plaza.</span>
+        </div>
+
         <div class="messages-area">
-          <div class="bubble in">
+          <div class="bubble in" id="in-msg">
             ¿Me puedes mandar la foto de la excursión y decirme a qué hora quedamos?
             <div class="b-meta">10:14</div>
           </div>
@@ -815,7 +870,7 @@
         </div>
       </div>
 
-      <!-- Pantalla 3: Envío de foto en HD -->
+      <!-- Pantalla 3: Envío de foto en HD / Ver una vez -->
       <div id="view-photo" class="screen" hidden>
         <div class="photo-screen">
           <div class="photo-top">
@@ -827,12 +882,41 @@
           <div class="photo-canvas">
             <div class="sun"></div>
             <div class="hill"></div>
-            <span class="photo-caption-tag">Foto de la excursión</span>
+            <span class="photo-caption-tag" id="photo-tag">Foto de la excursión</span>
           </div>
           <div class="photo-bottom">
             <span class="to-pill">Para: Rosa</span>
             <button class="send-fab" id="btn-send-photo" type="button" aria-label="Enviar foto" title="Enviar">➤</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Pantalla 4: Ajustes -->
+      <div id="view-settings" class="screen" hidden>
+        <div class="settings-head">
+          <button class="wa-btn" id="set-back" type="button" aria-label="Volver">←</button>
+          <span>Ajustes</span>
+        </div>
+        <div class="profile-card">
+          <span class="avatar" style="background:#075e54">M</span>
+          <div><strong>María García</strong><span>Disponible</span></div>
+        </div>
+        <div class="settings-list">
+          <button class="set-row" id="set-account" type="button">
+            <span class="set-ico">🔑</span><strong>Cuenta</strong><span>Notificaciones de seguridad, llave de acceso</span>
+          </button>
+          <button class="set-row" id="set-privacy" type="button">
+            <span class="set-ico">🔒</span><strong>Privacidad</strong><span>Última vez, foto de perfil, chats bloqueados</span>
+          </button>
+          <button class="set-row" id="set-chats" type="button">
+            <span class="set-ico">💬</span><strong>Chats</strong><span>Tema, fondos, copia de seguridad</span>
+          </button>
+          <button class="set-row" id="set-notif" type="button">
+            <span class="set-ico">🔔</span><strong>Notificaciones</strong><span>Tonos de mensajes y grupos</span>
+          </button>
+          <button class="set-row" id="set-storage" type="button">
+            <span class="set-ico">💾</span><strong>Almacenamiento y datos</strong><span>Uso de red, descarga automática</span>
+          </button>
         </div>
       </div>
 
@@ -842,13 +926,24 @@
 
   <section id="end" hidden>
     <h2 id="final-score" tabindex="-1"></h2>
-    <p>Has completado los diez ejercicios prácticos sobre la interfaz actual de WhatsApp.</p>
+    <p>Has completado los 20 ejercicios prácticos sobre la interfaz actual de WhatsApp.</p>
     <button class="action" id="replay" type="button">Volver a jugar</button>
   </section>
 </main>
 
 <script>
 const tasks = [
+  {
+    screen: 'list',
+    title: 'Revisa quién puede ver tu foto y tu última conexión (3 pasos)',
+    note: 'Abre el menú de Ajustes y entra en Privacidad.',
+    steps: [
+      ['list-menu', 'Pulsa el menú de los tres puntos (⋮) arriba a la derecha.'],
+      ['opt-settings', 'Pulsa «Ajustes» al final del menú.'],
+      ['set-privacy', 'Entra en «Privacidad».']
+    ],
+    done: 'Has abierto el apartado de «Privacidad».'
+  },
   {
     screen: 'list',
     title: 'Abre las opciones para usar WhatsApp en el ordenador (2 pasos)',
@@ -871,6 +966,44 @@ const tasks = [
   },
   {
     screen: 'list',
+    title: 'Inicia una conversación nueva o añade un contacto',
+    note: 'Busca el botón flotante verde de la pantalla de Chats.',
+    steps: [
+      ['btn-new-chat', 'Pulsa el botón verde «+» abajo a la derecha.']
+    ],
+    done: 'Has abierto la lista para iniciar chat o añadir «Nuevo contacto».'
+  },
+  {
+    screen: 'list',
+    title: 'Muestra solo los chats que tienen mensajes sin leer',
+    note: 'Usa los botones de filtro debajo del buscador.',
+    steps: [
+      ['chip-unread', 'Pulsa el filtro «No leídos» debajo de la barra de búsqueda.']
+    ],
+    done: 'Lista filtrada: ahora solo ves los chats pendientes de leer.'
+  },
+  {
+    screen: 'list',
+    title: 'Fija el chat de «Familia» arriba del todo (2 pasos)',
+    note: 'En el móvil real se mantiene pulsado; aquí puedes tocar sobre «Familia».',
+    steps: [
+      ['chat-familia', 'Toca el chat «Familia 👨‍👩‍👧» para seleccionarlo.'],
+      ['btn-pin-chat', 'Pulsa el icono de la chincheta (Fijar) en la barra superior.']
+    ],
+    done: 'Chat «Familia» fijado arriba con 📌.'
+  },
+  {
+    screen: 'list',
+    title: 'Silencia las notificaciones del grupo «Taller Informática UPC» (2 pasos)',
+    note: 'Así seguirás dentro del grupo sin que suene cada mensaje.',
+    steps: [
+      ['chat-taller', 'Toca el chat «Taller Informática UPC» para seleccionarlo.'],
+      ['btn-mute-chat', 'Pulsa el icono del altavoz tachado (🔇) arriba.']
+    ],
+    done: 'Grupo silenciado con 🔇.'
+  },
+  {
+    screen: 'list',
     title: 'Consulta los Estados y los Canales que sigues',
     note: 'En la barra inferior actual encontrarás las cuatro pestañas principales.',
     steps: [
@@ -880,22 +1013,21 @@ const tasks = [
   },
   {
     screen: 'list',
+    title: 'Abre la pestaña de «Comunidades»',
+    note: 'Sirve para ver varios grupos organizados de un centro o asociación.',
+    steps: [
+      ['nav-communities', 'Pulsa la pestaña «Comunidades» en la barra inferior.']
+    ],
+    done: 'Has entrado en «Comunidades».'
+  },
+  {
+    screen: 'list',
     title: 'Abre tu historial de llamadas y videollamadas',
     note: 'Busca en la barra de navegación inferior.',
     steps: [
       ['nav-calls', 'Pulsa la pestaña «Llamadas» abajo a la derecha.']
     ],
     done: 'Has abierto la pestaña de «Llamadas».'
-  },
-  {
-    screen: 'list',
-    title: 'Fija el chat de «Familia» arriba del todo (2 pasos)',
-    note: 'En el móvil real se mantiene pulsado; aquí puedes hacer un clic largo o normal sobre «Familia».',
-    steps: [
-      ['chat-familia', 'Toca el chat «Familia 👨‍👩‍👧» para seleccionarlo.'],
-      ['btn-pin-chat', 'Pulsa el icono de la chincheta (Fijar) en la barra superior.']
-    ],
-    done: 'Chat «Familia» fijado arriba con 📌.'
   },
   {
     screen: 'chat',
@@ -908,6 +1040,15 @@ const tasks = [
   },
   {
     screen: 'chat',
+    title: 'Graba un mensaje de voz en la conversación',
+    note: 'En el móvil real, si mantienes y deslizas arriba se queda fijado con candado.',
+    steps: [
+      ['btn-mic', 'Pulsa el botón verde del micrófono (🎤) abajo a la derecha.']
+    ],
+    done: 'Grabación de nota de voz activada.'
+  },
+  {
+    screen: 'chat',
     title: 'Comparte tu ubicación en el chat (2 pasos)',
     note: 'Utiliza las opciones para adjuntar elementos a la conversación.',
     steps: [
@@ -917,7 +1058,22 @@ const tasks = [
     done: 'Has abierto el envío de ubicación.'
   },
   {
+    screen: 'chat',
+    chatTitle: 'Taller Informática UPC',
+    chatSub: 'Rosa, Carlos, Tú...',
+    chatAvatar: 'T',
+    chatColor: '#7a5934',
+    title: 'Crea una encuesta para votar en el grupo (2 pasos)',
+    note: 'Así evitáis decenas de mensajes para poneros de acuerdo.',
+    steps: [
+      ['btn-attach', 'Pulsa el icono del clip (📎) junto al cuadro de mensaje.'],
+      ['att-poll', 'Elige el botón naranja de «Encuesta».']
+    ],
+    done: 'Has abierto el creador de «Encuesta» del grupo.'
+  },
+  {
     screen: 'photo',
+    photoLabel: 'Foto de la excursión',
     title: 'Envía la foto con la máxima nitidez en calidad HD (2 pasos)',
     note: 'Por defecto WhatsApp comprime las fotos; activa primero el modo HD.',
     steps: [
@@ -925,6 +1081,37 @@ const tasks = [
       ['btn-send-photo', 'Ahora pulsa el botón verde de enviar (➤).']
     ],
     done: 'Foto enviada en alta definición (HD).'
+  },
+  {
+    screen: 'photo',
+    photoLabel: 'Imagen confidencial',
+    title: 'Envía la foto para que solo pueda verse UNA vez (2 pasos)',
+    note: 'Útil para algo puntual que no quieres que quede guardado en su galería.',
+    steps: [
+      ['btn-once', 'Pulsa el icono del número «①» junto a HD.'],
+      ['btn-send-photo', 'Ahora pulsa el botón verde de enviar (➤).']
+    ],
+    done: 'Foto enviada con visualización única (①).'
+  },
+  {
+    screen: 'chat',
+    title: 'Reenvía tu último mensaje a otro contacto (2 pasos)',
+    note: 'Selecciona el mensaje y busca la flecha de reenviar.',
+    steps: [
+      ['my-msg', 'Toca tu mensaje verde «¡Claro! Nos bemos...» para seleccionarlo.'],
+      ['msg-forward', 'Pulsa la flecha de reenviar (↪) en la barra superior.']
+    ],
+    done: 'Lista de contactos abierta para reenviar el mensaje.'
+  },
+  {
+    screen: 'chat',
+    title: 'Fija tu último mensaje arriba de la conversación (2 pasos)',
+    note: 'Sirve para que una hora o dirección importante quede siempre visible arriba.',
+    steps: [
+      ['my-msg', 'Toca tu mensaje verde para seleccionarlo.'],
+      ['msg-pin', 'Pulsa el icono de la chincheta (📌) en la barra superior.']
+    ],
+    done: 'Mensaje fijado en la parte superior del chat.'
   },
   {
     screen: 'chat',
@@ -953,13 +1140,15 @@ const byId = id => document.getElementById(id);
 const controls = [
   'list-cam','list-menu','ctx-list-back','btn-pin-chat','btn-mute-chat','btn-del-chat',
   'opt-new-group','opt-broadcast','opt-linked','opt-starred','opt-settings',
+  'chip-all','chip-unread','chip-fav','chip-groups',
   'chat-rosa','chat-familia','chat-centro','chat-taller','btn-new-chat',
   'nav-chats','nav-updates','nav-communities','nav-calls',
   'chat-back','btn-video','btn-call','chat-menu','ctx-msg-back',
   'msg-reply','msg-edit','msg-pin','msg-forward','msg-delete',
   'my-msg','att-gallery','att-camera','att-location','att-doc','att-contact','att-poll',
   'del-everyone','del-me','del-cancel','btn-emoji','btn-attach','btn-cam-chat','btn-mic',
-  'photo-close','btn-hd','btn-once','btn-send-photo'
+  'photo-close','btn-hd','btn-once','btn-send-photo',
+  'set-back','set-account','set-privacy','set-chats','set-notif','set-storage'
 ];
 
 let index = 0;
@@ -977,23 +1166,42 @@ function clearHint() {
   for (const id of controls) byId(id).classList.remove('hint');
 }
 
-function resetPhoneForTask(screen) {
-  byId('view-list').hidden = screen !== 'list';
-  byId('view-chat').hidden = screen !== 'chat';
-  byId('view-photo').hidden = screen !== 'photo';
-  byId('phone').classList.toggle('dark', screen === 'photo');
+function showScreen(name) {
+  byId('view-list').hidden = name !== 'list';
+  byId('view-chat').hidden = name !== 'chat';
+  byId('view-photo').hidden = name !== 'photo';
+  byId('view-settings').hidden = name !== 'settings';
+  byId('phone').classList.toggle('dark', name === 'photo');
+}
+
+function resetPhoneForTask(t) {
+  showScreen(t.screen);
 
   byId('list-header').hidden = false;
   byId('list-ctx').hidden = true;
   byId('list-menu').setAttribute('aria-expanded', 'false');
   byId('list-popup').hidden = true;
+  byId('chip-all').classList.add('active');
+  byId('chip-unread').classList.remove('active');
+  byId('chip-fav').classList.remove('active');
+  byId('chip-groups').classList.remove('active');
+  byId('chat-rosa').hidden = false;
+  byId('chat-familia').hidden = false;
+  byId('chat-centro').hidden = false;
+  byId('chat-taller').hidden = false;
   byId('chat-familia').classList.remove('selected');
+  byId('chat-taller').classList.remove('selected');
   byId('fam-pin').hidden = true;
-  const list = byId('chat-list');
-  list.append(byId('chat-rosa'), byId('chat-familia'), byId('chat-centro'), byId('chat-taller'));
+  byId('taller-mute').hidden = true;
+  byId('chat-list').append(byId('chat-rosa'), byId('chat-familia'), byId('chat-centro'), byId('chat-taller'));
 
   byId('chat-header').hidden = false;
   byId('chat-ctx').hidden = true;
+  byId('chat-pinned-bar').hidden = true;
+  byId('chat-title').textContent = t.chatTitle || 'Rosa';
+  byId('chat-sub').textContent = t.chatSub || 'en línea';
+  byId('chat-avatar').textContent = t.chatAvatar || 'R';
+  byId('chat-avatar').style.background = t.chatColor || '#537a72';
   byId('my-msg').classList.remove('selected', 'deleted');
   byId('my-msg-text').textContent = '¡Claro! Nos bemos a las cinco en la plaza.';
   byId('edited-tag').hidden = true;
@@ -1002,6 +1210,8 @@ function resetPhoneForTask(screen) {
   byId('delete-modal').hidden = true;
 
   byId('btn-hd').classList.remove('active');
+  byId('btn-once').classList.remove('active');
+  byId('photo-tag').textContent = t.photoLabel || 'Foto de la excursión';
   byId('screen-banner').hidden = true;
   byId('screen-banner').textContent = '';
 }
@@ -1012,7 +1222,7 @@ function showTask() {
   completed = false;
   clearHint();
   const t = tasks[index];
-  resetPhoneForTask(t.screen);
+  resetPhoneForTask(t);
   byId('step').textContent = `Ejercicio ${index + 1} de ${tasks.length}`;
   byId('progress').value = index;
   byId('task').textContent = t.title;
@@ -1041,6 +1251,15 @@ function applyVisualTransition(id) {
   if (id === 'list-menu') {
     byId('list-popup').hidden = false;
     byId('list-menu').setAttribute('aria-expanded', 'true');
+  } else if (id === 'opt-settings') {
+    byId('list-popup').hidden = true;
+    showScreen('settings');
+  } else if (id === 'chip-unread') {
+    byId('chip-all').classList.remove('active');
+    byId('chip-unread').classList.add('active');
+    byId('chat-rosa').hidden = true;
+    byId('chat-centro').hidden = true;
+    byId('chat-taller').hidden = true;
   } else if (id === 'chat-familia') {
     byId('chat-familia').classList.add('selected');
     byId('list-header').hidden = true;
@@ -1051,14 +1270,34 @@ function applyVisualTransition(id) {
     byId('chat-familia').classList.remove('selected');
     byId('fam-pin').hidden = false;
     byId('chat-list').prepend(byId('chat-familia'));
+  } else if (id === 'chat-taller') {
+    byId('chat-taller').classList.add('selected');
+    byId('list-header').hidden = true;
+    byId('list-ctx').hidden = false;
+  } else if (id === 'btn-mute-chat') {
+    byId('list-ctx').hidden = true;
+    byId('list-header').hidden = false;
+    byId('chat-taller').classList.remove('selected');
+    byId('taller-mute').hidden = false;
   } else if (id === 'btn-attach') {
     byId('attach-sheet').hidden = false;
   } else if (id === 'btn-hd') {
     byId('btn-hd').classList.add('active');
+  } else if (id === 'btn-once') {
+    byId('btn-once').classList.add('active');
   } else if (id === 'my-msg') {
     byId('my-msg').classList.add('selected');
     byId('chat-header').hidden = true;
     byId('chat-ctx').hidden = false;
+  } else if (id === 'msg-pin') {
+    byId('chat-ctx').hidden = true;
+    byId('chat-header').hidden = false;
+    byId('my-msg').classList.remove('selected');
+    byId('chat-pinned-bar').hidden = false;
+  } else if (id === 'msg-forward') {
+    byId('chat-ctx').hidden = true;
+    byId('chat-header').hidden = false;
+    byId('my-msg').classList.remove('selected');
   } else if (id === 'msg-edit') {
     byId('chat-ctx').hidden = true;
     byId('chat-header').hidden = false;

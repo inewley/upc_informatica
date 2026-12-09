@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cuánto sabes de WhatsApp?</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #183b35;
+    --wa-dark: #075e54;
+    --wa-mid: #128c7e;
+    --wa-bright: #25d366;
+    --wa-tint: #eaf7ee;
+    --wa-border: #b7dcc6;
+    --pad: clamp(22px, 5vw, 48px);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: clamp(14px, 3vw, 40px);
+    background:
+      radial-gradient(ellipse at 82% 8%, #25d36633, transparent 52%),
+      linear-gradient(150deg, #06443d, #127064);
+  }
+  main {
+    width: min(100%, 800px);
+    padding: var(--pad);
+    border: 2px solid #59c98d;
+    border-radius: clamp(16px, 4vw, 32px);
+    background: #fff;
+    overflow: hidden;
+    box-shadow: 0 24px 80px #0005;
+  }
+  main > header {
+    margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 24px;
+    padding: var(--pad);
+    color: #fff;
+    background:
+      radial-gradient(circle at 100% 0%, #25d3663d, transparent 60%),
+      repeating-linear-gradient(135deg, transparent 0 16px, #ffffff0b 16px 17px),
+      var(--wa-dark);
+  }
+  main > header p {
+    margin: 0 0 6px;
+    color: #b7f4cf;
+    font-weight: 700;
+  }
+  main > header h1 {
+    margin: 0;
+    font-size: clamp(1.85rem, 6vw, 3.1rem);
+    line-height: 1.08;
+    letter-spacing: -.035em;
+  }
+  h2 {
+    font-size: clamp(1.25rem, 4vw, 1.8rem);
+    line-height: 1.3;
+    margin: 0 0 12px;
+  }
+  p {
+    font-size: 1.08rem;
+    line-height: 1.5;
+    margin: 0 0 14px;
+  }
+  .intro-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 20px;
+  }
+  .intro-tags span {
+    background: var(--wa-tint);
+    border: 1px solid var(--wa-border);
+    color: var(--wa-dark);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: .95rem;
+    font-weight: 650;
+  }
+  button {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--wa-dark);
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 750;
+    padding: 12px 22px;
+    min-height: 50px;
+  }
+  button:hover:enabled { filter: brightness(.92); }
+  :focus-visible { outline: 3px solid #d3a52e; outline-offset: 4px; }
+
+  .topic {
+    display: inline-block;
+    margin: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--wa-tint);
+    color: var(--wa-dark);
+    font-size: .85rem;
+    font-weight: 750;
+    justify-self: start;
+  }
+  .step {
+    margin: 0;
+    font-size: .95rem;
+    font-weight: 700;
+    color: #2f5c52;
+  }
+  #score {
+    color: var(--wa-dark);
+    font-weight: 750;
+    margin: 0;
+  }
+  progress {
+    width: 100%;
+    height: 9px;
+    accent-color: var(--wa-mid);
+  }
+  #choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .option {
+    background: #f3faf6;
+    color: #163d35;
+    border-color: var(--wa-border);
+    text-align: left;
+    font-weight: 650;
+    font-size: 1rem;
+    line-height: 1.3;
+    min-height: 54px;
+    padding: 10px 14px;
+  }
+  .option:disabled { cursor: default; }
+  .option.correct {
+    background: #d8f4e2;
+    color: #0e4f34;
+    border-color: #1f8a5b;
+  }
+  .option.incorrect {
+    background: #fbe9e5;
+    color: #8b2820;
+    border-color: #a63a32;
+  }
+  #feedback {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f4f8f6;
+    border-left: 4px solid var(--wa-mid);
+    font-weight: 650;
+    font-size: .96rem;
+    line-height: 1.38;
+  }
+  #feedback.is-ok {
+    background: #e9f8ef;
+    border-left-color: #1f8a5b;
+    color: #0f4c32;
+  }
+  #feedback.is-bad {
+    background: #fdf0ed;
+    border-left-color: #a63a32;
+    color: #7b221b;
+  }
+  #feedback:empty { display: none; }
+  #next:disabled { opacity: .55; cursor: default; }
+
+  /* Modo compacto durante la partida */
+  body:has(.play-area:not([hidden])) {
+    padding: 8px;
+    min-height: 100dvh;
+  }
+  main:has(.play-area:not([hidden])) {
+    --pad: clamp(10px, 2.4vw, 20px);
+    padding: var(--pad);
+  }
+  main:has(.play-area:not([hidden])) > header {
+    margin-bottom: 10px;
+    padding-block: 9px;
+  }
+  main:has(.play-area:not([hidden])) > header p { display: none; }
+  main:has(.play-area:not([hidden])) > header h1 {
+    font-size: clamp(1.05rem, 3vw, 1.45rem);
+    line-height: 1.2;
+  }
+  .play-area:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .play-area > * { grid-column: 1 / -1; }
+  .play-area > #step { grid-column: 1; }
+  .play-area > #score { grid-column: 2; white-space: nowrap; }
+  .play-area > progress { height: 7px; }
+  .play-area > #question {
+    margin: 2px 0;
+    font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+    line-height: 1.28;
+    overflow-wrap: anywhere;
+  }
+  .play-area #next { margin: 0; justify-self: start; min-height: 44px; padding: 8px 18px; }
+
+  #end {
+    text-align: center;
+    padding: clamp(18px, 4vw, 34px) 14px;
+    border-radius: 18px;
+    background: var(--wa-tint);
+  }
+  #final-score {
+    color: var(--wa-dark);
+    font-size: clamp(1.65rem, 5.5vw, 2.7rem);
+    line-height: 1.15;
+    margin: 0 0 10px;
+  }
+  .end-notes {
+    margin: 18px auto 0;
+    max-width: 650px;
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--wa-border);
+    border-radius: 12px;
+    padding: 10px 16px;
+  }
+  .end-notes summary {
+    cursor: pointer;
+    font-weight: 750;
+    color: var(--wa-dark);
+    padding: 4px 0;
+  }
+  .end-notes ul {
+    margin: 10px 0 4px;
+    padding-left: 20px;
+    font-size: .96rem;
+    line-height: 1.45;
+  }
+  .end-notes li { margin-bottom: 6px; }
+  #replay { margin-top: 16px; }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    pointer-events: none;
+    animation: confetti-fade 5s linear forwards;
+  }
+  .confetti i {
+    position: absolute;
+    top: -20px;
+    left: var(--x);
+    width: var(--size);
+    height: calc(var(--size) * .64);
+    background: var(--color);
+    animation: confetti-fall var(--duration) var(--delay) linear both;
+  }
+  .confetti i:nth-child(3n) { border-radius: 50%; }
+  @keyframes confetti-fall {
+    from { transform: translate3d(0,0,0) rotate(0); }
+    to { transform: translate3d(var(--drift),calc(100vh + 30px),0) rotate(var(--spin)); }
+  }
+  @keyframes confetti-fade {
+    0%, 78% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @media (max-width: 600px) {
+    #choices { grid-template-columns: 1fr; }
+  }
+  @media (max-height: 540px) {
+    main:has(.play-area:not([hidden])) > header { padding-block: 6px; margin-bottom: 7px; }
+    .play-area:not([hidden]) { row-gap: 5px; }
+    .option { min-height: 44px; padding: 7px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .confetti { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p>Taller de WhatsApp · Programa TIC</p>
+    <h1>¿Cuánto sabes de WhatsApp?</h1>
+  </header>
+
+  <section id="intro">
+    <p>Repasa paso a paso todo lo aprendido en el taller y descubre las novedades actuales de WhatsApp (algunos menús y límites han cambiado respecto a la guía antigua).</p>
+    <div class="intro-tags">
+      <span>20 preguntas</span>
+      <span>4 bloques del taller</span>
+      <span>Funciones actuales incluidas</span>
+    </div>
+    <button id="start" type="button">¡Juega!</button>
+  </section>
+
+  <section id="quiz" class="play-area" hidden>
+    <p class="topic" id="topic"></p>
+    <p class="step" id="step"></p>
+    <p id="score" aria-live="polite"></p>
+    <progress id="progress" aria-label="Preguntas respondidas"></progress>
+    <h2 id="question" tabindex="-1" aria-describedby="step"></h2>
+    <div id="choices" role="group" aria-label="Opciones de respuesta"></div>
+    <p id="feedback" role="status"></p>
+    <button id="next" type="button" aria-describedby="feedback" disabled>Siguiente pregunta</button>
+  </section>
+
+  <section id="end" hidden>
+    <h2 id="final-score" tabindex="-1"></h2>
+    <p id="end-message">Has completado el repaso del taller de WhatsApp.</p>
+    <button id="replay" type="button">Volver a jugar</button>
+    <details class="end-notes">
+      <summary>Resumen rápido: qué ha cambiado frente a la guía antigua</summary>
+      <ul>
+        <li><strong>WhatsApp en el ordenador:</strong> en el móvil ahora se llama <em>Dispositivos vinculados</em> (hasta 4 dispositivos sin depender de que el móvil esté encendido) y la dirección es <code>web.whatsapp.com</code>.</li>
+        <li><strong>Editar y eliminar mensajes:</strong> puedes <em>Editar</em> un mensaje hasta 15 minutos después, y tienes unos 2 días (48 h) para <em>Eliminar para todos</em> (ya no son 68 minutos).</li>
+        <li><strong>Fotos y privacidad:</strong> botón <em>HD</em> para enviar imágenes con mayor nitidez, icono del <em>1</em> para ver una sola vez y carpeta <em>Chats bloqueados</em>.</li>
+        <li><strong>Grupos, canales y videollamadas:</strong> la pestaña <em>Estados</em> ahora es <em>Novedades</em> (incluye <em>Canales</em>); los grupos superan los 1.000 miembros (antes 256) y las videollamadas admiten hasta 32 personas (antes 8).</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+const questions = [
+  {
+    topic: 'Bloque 1 · Primeros pasos',
+    q: 'Si entras en Ajustes > Privacidad de WhatsApp, ¿qué puedes configurar?',
+    options: [
+      'Quién ve tu foto de perfil, tu última conexión y tu Info.',
+      'El precio mensual de cada mensaje enviado',
+      'Qué contactos tienen cobertura de teléfono móvil',
+      'La velocidad del Wi-Fi de tu casa'
+    ],
+    correct: 0,
+    tip: 'En Privacidad puedes elegir entre Todos, Mis contactos o Nadie.'
+  },
+  {
+    topic: 'Bloque 1 · Primeros pasos',
+    q: 'Al guardar un teléfono nuevo en tu agenda, ¿dónde conviene guardarlo para no perderlo si cambias de móvil?',
+    options: [
+      'Únicamente en una nota de voz',
+      'En la tarjeta SIM sin copia de seguridad',
+      'En tu cuenta de Google o iCloud (en la nube)',
+      'En la carpeta de Descargas del navegador'
+    ],
+    correct: 2,
+    tip: 'Si guardas los contactos en tu cuenta en la nube, los recuperarás al cambiar de teléfono.'
+  },
+  {
+    topic: 'Bloque 1 · Seguridad actual',
+    q: 'En WhatsApp, ¿para qué sirve activar una «llave de acceso» (passkey) o la verificación en dos pasos?',
+    options: [
+      'Para hacer más grande la letra de los chats',
+      'Para descargar fotos automáticamente sin Wi-Fi',
+      'Para traducir mensajes de otros idiomas',
+      'Para proteger tu cuenta frente a robos con huella, rostro o un PIN'
+    ],
+    correct: 3,
+    tip: 'Activar la verificación en dos pasos o una llave de acceso impide que otra persona entre en tu cuenta.'
+  },
+  {
+    topic: 'Bloque 2 · El chat',
+    q: 'Cuando un mensaje que has enviado muestra el doble visto en color azul (✓✓), ¿qué significa?',
+    options: [
+      'Que el mensaje se ha borrado solo',
+      'Que el archivo adjunto es demasiado grande',
+      'Que el destinatario ya ha abierto y leído tu mensaje',
+      'Que estás usando WhatsApp en un ordenador'
+    ],
+    correct: 2,
+    tip: 'Un visto significa enviado, dos grises recibido y dos azules leído (si está activada la confirmación).'
+  },
+  {
+    topic: 'Bloque 2 · El chat',
+    q: '¿Cómo grabas un mensaje de voz largo sin mantener el dedo apretado en el micrófono?',
+    options: [
+      'Pulsando dos veces el botón de encendido del móvil',
+      'Manteniendo pulsado el micrófono y deslizando el dedo hacia arriba (candado)',
+      'Abriendo primero la galería de fotos',
+      'Agitando el teléfono mientras hablas'
+    ],
+    correct: 1,
+    tip: 'Al deslizar hacia arriba queda fijado el micrófono para hablar con comodidad y luego pulsar Enviar.'
+  },
+  {
+    topic: 'Bloque 2 · El chat',
+    q: 'Dentro de una conversación, ¿qué botón permite enviar fotos, documentos, contactos o tu ubicación?',
+    options: [
+      'El menú de los tres puntos y «Ajustes»',
+      'El icono de adjuntar («+» o clip) junto al cuadro de texto',
+      'La barra superior con el nombre del contacto',
+      'La lupa de buscar mensajes'
+    ],
+    correct: 1,
+    tip: 'Antes de pulsar Enviar, revisa siempre qué archivo has elegido y a quién se lo envías.'
+  },
+  {
+    topic: 'Bloque 2 · Novedad del chat',
+    q: 'Si envías un texto con una errata, ¿qué función actual te permite corregirlo sin borrarlo?',
+    options: [
+      'Hacer una captura de pantalla y enviarla encima',
+      'Reenviar el mensaje a un grupo vacío',
+      'Reiniciar el teléfono antes de dos minutos',
+      'Mantener pulsado el mensaje y tocar «Editar» (hasta 15 minutos después)'
+    ],
+    correct: 3,
+    tip: 'Al editar un texto dentro de los primeros 15 minutos aparece la palabra «Editado» junto a la hora.'
+  },
+  {
+    topic: 'Bloque 2 · Límite actualizado',
+    q: 'La guía antigua hablaba de 68 minutos. ¿Cuánto tiempo tienes hoy para usar «Eliminar para todos»?',
+    options: [
+      'Solo 30 segundos después de enviarlo',
+      'Exactamente 15 minutos como máximo',
+      'Aproximadamente 2 días (unas 48 horas)',
+      'No existe ningún límite de días'
+    ],
+    correct: 2,
+    tip: 'Hoy dispones de unas 48 horas para eliminar para todos, aunque conviene hacerlo rápido antes de que lo lean.'
+  },
+  {
+    topic: 'Bloque 2 · El chat',
+    q: '¿Cuál es la diferencia entre «Eliminar para mí» y «Eliminar para todos»?',
+    options: [
+      'Ambas opciones borran siempre el mensaje en todos los teléfonos',
+      '«Eliminar para mí» solo lo quita de tu pantalla, pero los demás lo siguen viendo',
+      '«Eliminar para todos» bloquea automáticamente al contacto',
+      '«Eliminar para mí» envía una copia por correo'
+    ],
+    correct: 1,
+    tip: 'Si te equivocas de chat, fíjate bien en elegir «Eliminar para todos» y no «Eliminar para mí».'
+  },
+  {
+    topic: 'Bloque 2 · Novedad multimedia',
+    q: 'Si vas a enviar una foto o vídeo importante y quieres que llegue con la máxima nitidez, ¿qué botón debes pulsar?',
+    options: [
+      'El botón «HD» en la parte superior antes de enviarla',
+      'El botón de silenciar notificaciones',
+      'El botón de añadir contacto',
+      'La opción de grabar audio'
+    ],
+    correct: 0,
+    tip: 'Por defecto WhatsApp comprime las fotos para gastar menos datos; pulsar «HD» conserva mucha más definición.'
+  },
+  {
+    topic: 'Bloque 2 · Privacidad actual',
+    q: '¿Para qué sirve el icono del número «1» dentro de un círculo al enviar una foto, vídeo o audio?',
+    options: [
+      'Para enviarlo a la primera persona de tu agenda',
+      'Para que solo pueda verse o escucharse una vez y luego desaparezca',
+      'Para programarlo a la 1 de la madrugada',
+      'Para guardarlo automáticamente en favoritos'
+    ],
+    correct: 1,
+    tip: 'La visualización única resulta útil para enviar algún dato puntual que no quieras que quede guardado.'
+  },
+  {
+    topic: 'Bloque 2 · Privacidad actual',
+    q: '¿Qué hace la función actual «Bloquear chat» (Chats bloqueados)?',
+    options: [
+      'Impide que nadie del grupo vuelva a escribir jamás',
+      'Borra todos los mensajes cada noche de forma automática',
+      'Cambia el color verde de WhatsApp a rojo',
+      'Guarda una conversación en una carpeta protegida con huella, rostro o código secreto'
+    ],
+    correct: 3,
+    tip: 'Así puedes proteger una conversación privada aunque prestes un momento el móvil.'
+  },
+  {
+    topic: 'Bloque 3 · Los grupos',
+    q: 'En un grupo muy activo que manda muchos avisos, ¿cómo puedes dejar de oír el timbre sin salir del grupo?',
+    options: [
+      'Desinstalando la aplicación de WhatsApp',
+      'Apagando el Bluetooth del móvil',
+      'Abriendo la información del grupo y activando «Silenciar notificaciones»',
+      'Borrando el nombre del grupo'
+    ],
+    correct: 2,
+    tip: 'Al silenciar un grupo seguirás viendo los mensajes cuando tú abras WhatsApp, sin interrupciones.'
+  },
+  {
+    topic: 'Bloque 3 · Novedad en grupos',
+    q: 'En un grupo, ¿qué herramienta integrada evita enviar decenas de mensajes para elegir un día o restaurante?',
+    options: [
+      'Crear una «Encuesta» desde el botón de adjuntar («+» o clip)',
+      'Cambiar la foto del grupo varias veces',
+      'Activar el modo avión durante una hora',
+      'Enviar una ubicación falsa'
+    ],
+    correct: 0,
+    tip: 'También puedes mantener pulsado un mensaje clave y elegir «Fijar» para dejarlo visible arriba del chat.'
+  },
+  {
+    topic: 'Bloque 3 · Límite actualizado',
+    q: 'La guía antigua indicaba un máximo de 256 personas por grupo. ¿Cuántos participantes admite hoy un grupo?',
+    options: [
+      'Como máximo 50 personas',
+      'Sigue limitado a 256 personas',
+      'Más de 1.000 participantes (1.024 o más según la versión)',
+      'Solo 8 personas como máximo'
+    ],
+    correct: 2,
+    tip: 'WhatsApp amplió mucho el tamaño de los grupos, aunque en familia o clase sigan siendo pequeños.'
+  },
+  {
+    topic: 'Bloque 3 · Novedades de la pantalla',
+    q: '¿Qué encuentras hoy en la pestaña «Novedades» (antes llamada «Estados»)?',
+    options: [
+      'Las llamadas perdidas y los contactos eliminados',
+      'Los Estados de tus contactos y los «Canales» (entidades, medios, ayuntamientos) que puedes seguir',
+      'Únicamente la copia de seguridad en la nube',
+      'El teclado para marcar números de emergencia'
+    ],
+    correct: 1,
+    tip: 'En los Canales sigues información de forma privada: nadie ve tu número de teléfono.'
+  },
+  {
+    topic: 'Bloque 3 · Novedad organizativa',
+    q: '¿Para qué sirven las «Comunidades» en WhatsApp?',
+    options: [
+      'Para compartir contraseñas bancarias automáticamente',
+      'Para pagar facturas desde el chat',
+      'Para convertir notas de voz en fotografías',
+      'Para agrupar varios grupos relacionados (por ejemplo, de un centro) y enviar avisos generales'
+    ],
+    correct: 3,
+    tip: 'Las Comunidades ordenan en un solo lugar varios grupos del mismo barrio, colegio o asociación.'
+  },
+  {
+    topic: 'Bloque 4 · Límite actualizado',
+    q: 'La guía antigua decía máximo 8 personas. ¿Cuántos participantes caben hoy en una llamada o videollamada grupal?',
+    options: [
+      'Solo 2 personas',
+      'Hasta 8 participantes como máximo',
+      'Hasta 32 participantes (además de poder crear enlaces de llamada)',
+      'Solo funciona en la misma habitación'
+    ],
+    correct: 2,
+    tip: 'Puedes añadir participantes o crear un enlace de llamada para que se unan fácilmente.'
+  },
+  {
+    topic: 'Bloque 4 · Llamadas',
+    q: 'Sobre las llamadas de WhatsApp, ¿qué afirmación es correcta?',
+    options: [
+      'Funcionan por Internet y no permiten llamar a teléfonos de emergencias como el 112',
+      'Sirven para llamar al 112 sin Internet ni línea móvil',
+      'Cuestan lo mismo que una llamada internacional tradicional sin tarifa de datos',
+      'No dejan silenciar el micrófono ni apagar la cámara'
+    ],
+    correct: 0,
+    tip: 'Para emergencias (112, 061, etc.) utiliza siempre la aplicación normal de Teléfono.'
+  },
+  {
+    topic: 'Bloque 4 · Menú actualizado',
+    q: 'Para abrir WhatsApp en el ordenador (web.whatsapp.com), ¿cómo se llama hoy la opción en el móvil y qué ventaja tiene?',
+    options: [
+      'Se llama «Correo web» y el móvil debe estar conectado por cable',
+      'Se llama «Bluetooth PC» y solo funciona a un metro',
+      'La web oficial es web.whastsapp.com y solo muestra texto',
+      'Se llama «Dispositivos vinculados» y permite hasta 4 dispositivos aunque el móvil se quede sin batería'
+    ],
+    correct: 3,
+    tip: 'Antes se llamaba «WhatsApp Web». Si usas un ordenador compartido, recuerda cerrar la sesión al terminar.'
+  }
+];
+
+const byId = id => document.getElementById(id);
+const choices = byId('choices');
+const feedback = byId('feedback');
+const next = byId('next');
+const progress = byId('progress');
+
+let index = 0;
+let answered = false;
+let points = 0;
+let advanceTimer;
+let confettiLayer;
+
+function showScore() {
+  byId('score').textContent = `Puntos: ${points} / ${questions.length}`;
+}
+
+function start() {
+  clearTimeout(advanceTimer);
+  confettiLayer?.remove();
+  points = 0;
+  index = 0;
+  progress.max = questions.length;
+  showScore();
+  byId('intro').hidden = true;
+  byId('end').hidden = true;
+  byId('quiz').hidden = false;
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const item = questions[index];
+  progress.value = index;
+  byId('topic').textContent = item.topic;
+  byId('step').textContent = `Pregunta ${index + 1} de ${questions.length}`;
+  byId('question').textContent = item.q;
+  choices.replaceChildren();
+  feedback.textContent = '';
+  feedback.className = '';
+  next.disabled = true;
+  next.textContent = index + 1 === questions.length ? 'Terminar' : 'Siguiente pregunta';
+  item.options.forEach((label, position) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'option';
+    button.textContent = `${'ABCD'[position]}. ${label}`;
+    button.addEventListener('click', () => answer(position, item.correct));
+    choices.append(button);
+  });
+  byId('question').focus();
+}
+
+function answer(position, correct) {
+  if (answered) return;
+  answered = true;
+  const item = questions[index];
+  for (const button of choices.children) button.disabled = true;
+  choices.children[correct].classList.add('correct');
+  if (position !== correct) choices.children[position].classList.add('incorrect');
+  const ok = position === correct;
+  feedback.className = ok ? 'is-ok' : 'is-bad';
+  feedback.textContent = ok
+    ? `¡Correcto! ${item.tip}`
+    : `¡Incorrecto! La respuesta es «${item.options[correct]}». ${item.tip}`;
+  progress.value = index + 1;
+  next.disabled = false;
+  if (!ok) {
+    advanceTimer = setTimeout(advance, 2000);
+    return;
+  }
+  points++;
+  showScore();
+  next.focus();
+}
+
+function advance() {
+  if (next.disabled) return;
+  clearTimeout(advanceTimer);
+  index++;
+  if (index < questions.length) {
+    showQuestion();
+    return;
+  }
+  byId('quiz').hidden = true;
+  byId('end').hidden = false;
+  byId('final-score').textContent = `Puntuación final: ${points} de ${questions.length} puntos.`;
+  byId('end-message').textContent = points >= 16
+    ? '¡Enhorabuena! Dominas tanto los fundamentos del taller como las novedades actuales de WhatsApp.'
+    : 'Buen repaso. Puedes volver a jugar o abrir el resumen de novedades para afianzar los cambios recientes.';
+  byId('final-score').focus();
+  celebrate();
+}
+
+function celebrate() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  confettiLayer = layer;
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  const colors = ['#25d366', '#ffd35c', '#57caff', '#ff6685', '#ad82ff', '#ffffff'];
+  for (let i = 0; i < 72; i++) {
+    const piece = document.createElement('i');
+    piece.style.setProperty('--x', `${Math.random() * 100}%`);
+    piece.style.setProperty('--size', `${6 + Math.random() * 8}px`);
+    piece.style.setProperty('--color', colors[i % colors.length]);
+    piece.style.setProperty('--duration', `${2.7 + Math.random() * 1.4}s`);
+    piece.style.setProperty('--delay', `${Math.random() * .8}s`);
+    piece.style.setProperty('--drift', `${Math.random() * 200 - 100}px`);
+    piece.style.setProperty('--spin', `${Math.random() * 1440 - 720}deg`);
+    layer.append(piece);
+  }
+  layer.addEventListener('animationend', event => {
+    if (event.target === layer) layer.remove();
+  });
+  byId('end').append(layer);
+}
+
+byId('start').addEventListener('click', start);
+byId('replay').addEventListener('click', start);
+next.addEventListener('click', advance);
+</script>
+</body>
+</html>
